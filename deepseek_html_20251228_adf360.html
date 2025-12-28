@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Пещера Тайн | Квест</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --cave-dark: #0a0a12;
+            --torch-orange: #ff6b00;
+            --rock-gray: #3a3a4a;
+            --water-blue: #1e88e5;
+            --crystal-purple: #8a2be2;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--cave-dark);
+            color: #f0f0f0;
+            line-height: 1.6;
+            overflow-x: hidden;
+            cursor: url('https://cdn-icons-png.flaticon.com/512/1826/1826968.png') 16 16, auto;
+        }
+
+        /* Шапка */
+        .header {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            padding: 1rem 2rem;
+            background: rgba(10, 10, 18, 0.95);
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--torch-orange);
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--torch-orange);
+            text-shadow: 0 0 10px rgba(255, 107, 0, 0.5);
+        }
+
+        .torch-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+        }
+
+        .torch-bar {
+            width: 100px;
+            height: 8px;
+            background: var(--rock-gray);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .torch-fill {
+            height: 100%;
+            width: 70%;
+            background: linear-gradient(90deg, var(--torch-orange), #ffcc00);
+            border-radius: 4px;
+            transition: width 0.5s;
+        }
+
+        /* Основной контент-тоннель */
+        .cave-tunnel {
+            position: relative;
+            margin-top: 80px;
+            width: 100%;
+        }
+
+        .tunnel-section {
+            min-height: 100vh;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 4rem 2rem;
+            position: relative;
+            opacity: 0.3;
+            transform: translateY(50px);
+            transition: all 1s ease;
+        }
+
+        .tunnel-section.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Стили для разных секций */
+        .section-dark {
+            background: linear-gradient(to bottom, #05050a, #0f0f1a);
+        }
+
+        .section-water {
+            background: linear-gradient(to bottom, #0a0a1a, #151530);
+            border-top: 2px solid var(--water-blue);
+            border-bottom: 2px solid var(--water-blue);
+        }
+
+        .section-crystals {
+            background: linear-gradient(to bottom, #0f0a1a, #1a1530);
+            border-top: 2px solid var(--crystal-purple);
+            border-bottom: 2px solid var(--crystal-purple);
+        }
+
+        .section-exit {
+            background: linear-gradient(to bottom, #1a0a0a, #301515);
+            border-top: 2px solid #ff3333;
+        }
+
+        .section-title {
+            font-size: 3rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            text-shadow: 0 0 15px currentColor;
+        }
+
+        .section-dark .section-title {
+            color: var(--torch-orange);
+        }
+
+        .section-water .section-title {
+            color: var(--water-blue);
+        }
+
+        .section-crystals .section-title {
+            color: var(--crystal-purple);
+        }
+
+        .section-exit .section-title {
+            color: #ff3333;
+        }
+
+        .section-content {
+            max-width: 800px;
+            text-align: center;
+            font-size: 1.2rem;
+            margin-bottom: 3rem;
+            padding: 2rem;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Интерактивные элементы */
+        .interactive-element {
+            margin: 2rem 0;
+            padding: 2rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            border: 2px solid;
+            max-width: 600px;
+            width: 90%;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .interactive-element:hover {
+            transform: scale(1.03);
+            box-shadow: 0 0 20px;
+        }
+
+        .torch-element {
+            border-color: var(--torch-orange);
+        }
+
+        .water-element {
+            border-color: var(--water-blue);
+        }
+
+        .crystal-element {
+            border-color: var(--crystal-purple);
+        }
+
+        .interactive-title {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .interactive-result {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 8px;
+            display: none;
+        }
+
+        .interactive-result.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        /* Игровые скриншоты */
+        .screenshot-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .screenshot {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+        }
+
+        .screenshot:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Кнопка выхода/игры */
+        .exit-button {
+            background: linear-gradient(45deg, #ff3333, #ff6b00);
+            color: white;
+            border: none;
+            padding: 1.5rem 4rem;
+            font-size: 1.8rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 2rem;
+            text-decoration: none;
+            display: inline-block;
+            box-shadow: 0 0 30px rgba(255, 51, 51, 0.5);
+        }
+
+        .exit-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 50px rgba(255, 51, 51, 0.8);
+            text-shadow: 0 0 10px white;
+        }
+
+        /* Анимации */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 107, 0, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(255, 107, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 107, 0, 0); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        /* Подвал */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            background: rgba(0, 0, 0, 0.9);
+            margin-top: 4rem;
+            border-top: 1px solid var(--rock-gray);
+        }
+
+        .controls-hint {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 1rem;
+            border-radius: 10px;
+            border-left: 4px solid var(--torch-orange);
+            font-size: 0.9rem;
+            max-width: 300px;
+        }
+
+        /* Адаптивность */
+        @media (max-width: 768px) {
+            .section-title {
+                font-size: 2rem;
+            }
+            
+            .section-content {
+                padding: 1rem;
+                font-size: 1rem;
+            }
+            
+            .exit-button {
+                padding: 1.2rem 2.5rem;
+                font-size: 1.4rem;
+            }
+            
+            .screenshot-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Шапка с индикатором факела -->
+    <header class="header">
+        <div class="logo">ПЕЩЕРА ТАЙН</div>
+        <div class="torch-indicator">
+            <span>ФАКЕЛ:</span>
+            <div class="torch-bar">
+                <div class="torch-fill" id="torchFill"></div>
+            </div>
+            <span id="torchPercent">70%</span>
+        </div>
+    </header>
+
+    <!-- Основной тоннель -->
+    <main class="cave-tunnel">
+        <!-- Секция 1: Вход в пещеру -->
+        <section id="section1" class="tunnel-section section-dark active">
+            <h1 class="section-title"><i class="fas fa-door-closed"></i> ВХОД В ПЕЩЕРУ</h1>
+            <div class="section-content">
+                <p>Вы оказались в глубине древней пещеры. Воздух влажный и холодный. Единственный источник света — ваш факел, который медленно догорает. Впереди — лишь тьма и тайны. Ваша цель — найти выход, разгадывая загадки и преодолевая препятствия.</p>
+                <p>Прокручивайте страницу вниз, чтобы продвигаться глубже в пещеру. Взаимодействуйте с элементами на пути, чтобы узнать больше об игре.</p>
+            </div>
+            
+            <div class="interactive-element torch-element" id="torchInteractive">
+                <div class="interactive-title">
+                    <i class="fas fa-fire"></i> Потрясти факел
+                </div>
+                <p>Кликните, чтобы осветить путь и увидеть игровой процесс</p>
+                <div class="interactive-result" id="torchResult">
+                    <p><strong>Игровой процесс:</strong> Исследуйте пещеру, собирайте ресурсы, решайте головоломки и избегайте опасностей. Каждое решение влияет на ваш путь к выходу!</p>
+                    <div class="screenshot-grid">
+                        <img src="https://images.unsplash.com/photo-1546443046-ed1ce6ffd1ab?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80" alt="Исследование пещеры" class="screenshot">
+                        <img src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80" alt="Головоломки в пещере" class="screenshot">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls-hint">
+                <strong>Управление:</strong> Прокрутка = движение, Клик = взаимодействие
+            </div>
+        </section>
+
+        <!-- Секция 2: Подземная река -->
+        <section id="section2" class="tunnel-section section-water">
+            <h1 class="section-title"><i class="fas fa-water"></i> ПОДЗЕМНАЯ РЕКА</h1>
+            <div class="section-content">
+                <p>Звук текущей воды приводит вас к подземной реке. Вода ледяная и быстрая. Вам предстоит найти способ пересечь её или идти вдоль берега.</p>
+                <p>Внимательно слушайте звуки пещеры — они могут подсказать верный путь или предупредить об опасности.</p>
+            </div>
+            
+            <div class="interactive-element water-element" id="waterInteractive">
+                <div class="interactive-title">
+                    <i class="fas fa-volume-up"></i> Послушать эхо пещеры
+                </div>
+                <p>Кликните, чтобы услышать звуки пещеры и узнать о звуковом дизайне</p>
+                <div class="interactive-result" id="waterResult">
+                    <p><strong>Атмосферный звук:</strong> Игра использует объемный звук для создания полного погружения. Шаги, капли воды, далекие звуки — всё это поможет вам ориентироваться в темноте и чувствовать опасность.</p>
+                    <div class="screenshot-grid">
+                        <img src="https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80" alt="Подземная река" class="screenshot">
+                        <img src="https://images.unsplash.com/photo-1542038784456-1ea8e935640e?ixlib=rb-4.0.3&auto=format&fit=crop&w-1350&q=80" alt="Звуковая среда" class="screenshot">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Секция 3: Кристаллический зал -->
+        <section id="section3" class="tunnel-section section-crystals">
+            <h1 class="section-title"><i class="fas fa-gem"></i> КРИСТАЛЛИЧЕСКИЙ ЗАЛ</h1>
+            <div class="section-content">
+                <p>Сверкающие кристаллы освещают огромный зал. Их свет создаёт странные тени на стенах. Здесь нужно проявить смекалку — кристаллы могут быть ключом к разгадке древних механизмов.</p>
+                <p>Обращайте внимание на детали окружения — они часто содержат подсказки для решения головоломок.</p>
+            </div>
+            
+            <div class="interactive-element crystal-element" id="crystalInteractive">
+                <div class="interactive-title">
+                    <i class="fas fa-lightbulb"></i> Изучить древние символы
+                </div>
+                <p>Кликните, чтобы разгадать символы и узнать о головоломках игры</p>
+                <div class="interactive-result" id="crystalResult">
+                    <p><strong>Сложные головоломки:</strong> Игра содержит разнообразные головоломки — от простых механических загадок до сложных логических задач, требующих внимания к деталям и окружающей среде.</p>
+                    <div class="screenshot-grid">
+                        <img src="https://images.unsplash.com/photo-1559827291-72ee739d0d9a?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80" alt="Кристаллический зал" class="screenshot">
+                        <img src="https://images.unsplash.com/photo-1511512578047-dfb367046420?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80" alt="Головоломки с кристаллами" class="screenshot">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Развилка путей -->
+            <div style="display: flex; gap: 2rem; margin-top: 2rem; flex-wrap: wrap; justify-content: center;">
+                <div class="interactive-element" style="border-color: #4CAF50; flex: 1; min-width: 250px;" id="leftPath">
+                    <div class="interactive-title">
+                        <i class="fas fa-arrow-left"></i> Левый туннель
+                    </div>
+                    <p>Узкий проход с древними рисунками</p>
+                    <div class="interactive-result" id="leftResult">
+                        <p><strong>История древней цивилизации:</strong> Исследуйте следы древних обитателей пещеры, чтобы понять, что здесь произошло и как найти выход.</p>
+                    </div>
+                </div>
+                
+                <div class="interactive-element" style="border-color: #2196F3; flex: 1; min-width: 250px;" id="rightPath">
+                    <div class="interactive-title">
+                        <i class="fas fa-arrow-right"></i> Правый туннель
+                    </div>
+                    <p>Широкая галерея со странными звуками</p>
+                    <div class="interactive-result" id="rightResult">
+                        <p><strong>Механики выживания:</strong> Следите за своими ресурсами, находите пищу и воду, поддерживайте факел, чтобы не остаться в темноте.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Секция 4: Выход -->
+        <section id="section4" class="tunnel-section section-exit">
+            <h1 class="section-title"><i class="fas fa-door-open"></i> ВЫХОД</h1>
+            <div class="section-content">
+                <p>Вдали виднеется слабый свет. Это может быть выход! Но путь к нему непрост. Используйте всё, что вы узнали в пещере, чтобы преодолеть последние препятствия.</p>
+                <p>Ваше приключение подходит к концу, но настоящая игра только начинается!</p>
+            </div>
+            
+            <!-- Скриншоты из вашей игры -->
+            <div class="screenshot-grid">
+                <!-- Здесь будут скриншоты из вашей игры -->
+                <img src="GAME_SCREENSHOT_1.jpg" alt="Скриншот игры 1: Начало квеста" class="screenshot">
+                <img src="GAME_SCREENSHOT_2.jpg" alt="Скриншот игры 2: Головоломка" class="screenshot">
+                <img src="GAME_SCREENSHOT_3.jpg" alt="Скриншот игры 3: Пещерная локация" class="screenshot">
+                <img src="GAME_SCREENSHOT_4.jpg" alt="Скриншот игры 4: Момент выбора" class="screenshot">
+            </div>
+            
+            <!-- Кнопка для перехода к игре -->
+            <a href="https://algoasto218.github.io/kveststepa/" target="_blank" class="exit-button pulse">
+                <i class="fas fa-play-circle"></i> НАЧАТЬ СВОЁ ПРИКЛЮЧЕНИЕ
+            </a>
+            
+            <div class="section-content" style="margin-top: 3rem;">
+                <h3><i class="fas fa-star"></i> Особенности игры:</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-top: 1rem;">
+                    <div><i class="fas fa-puzzle-piece"></i> Увлекательные головоломки</div>
+                    <div><i class="fas fa-volume-up"></i> Атмосферный звук</div>
+                    <div><i class="fas fa-eye"></i> Реалистичная графика</div>
+                    <div><i class="fas fa-random"></i> Несколько концовок</div>
+                    <div><i class="fas fa-map"></i> Нелинейный сюжет</div>
+                    <div><i class="fas fa-brain"></i> Логические задачи</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Подвал -->
+    <footer class="footer">
+        <p>Пещера Тайн &copy; 2023. Все права защищены.</p>
+        <p>Игра доступна на всех современных устройствах с браузером</p>
+        <div style="margin-top: 1rem;">
+            <a href="https://algoasto218.github.io/kveststepa/" style="color: var(--torch-orange); text-decoration: none; font-weight: bold;">
+                Играть сейчас <i class="fas fa-external-link-alt"></i>
+            </a>
+        </div>
+    </footer>
+
+    <script>
+        // Активация секций при прокрутке
+        const sections = document.querySelectorAll('.tunnel-section');
+        
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                    
+                    // Обновляем индикатор факела
+                    const torchFill = document.getElementById('torchFill');
+                    const torchPercent = document.getElementById('torchPercent');
+                    
+                    // Уменьшаем факел с каждой секцией
+                    const activeSection = document.querySelector('.tunnel-section.active');
+                    const allSections = document.querySelectorAll('.tunnel-section').length;
+                    const currentIndex = Array.from(sections).indexOf(activeSection) + 1;
+                    
+                    const newPercent = 100 - (currentIndex * 20);
+                    torchFill.style.width = `${newPercent}%`;
+                    torchPercent.textContent = `${newPercent}%`;
+                    
+                    // Меняем цвет при низком заряде
+                    if (newPercent < 30) {
+                        torchFill.style.background = 'linear-gradient(90deg, #ff3333, #ff6b00)';
+                    }
+                }
+            });
+        }, {
+            threshold: 0.3
+        });
+        
+        sections.forEach(section => {
+            observer.observe(section);
+        });
+
+        // Интерактивные элементы
+        const interactiveElements = {
+            torchInteractive: {
+                element: document.getElementById('torchInteractive'),
+                result: document.getElementById('torchResult')
+            },
+            waterInteractive: {
+                element: document.getElementById('waterInteractive'),
+                result: document.getElementById('waterResult')
+            },
+            crystalInteractive: {
+                element: document.getElementById('crystalInteractive'),
+                result: document.getElementById('crystalResult')
+            },
+            leftPath: {
+                element: document.getElementById('leftPath'),
+                result: document.getElementById('leftResult')
+            },
+            rightPath: {
+                element: document.getElementById('rightPath'),
+                result: document.getElementById('rightResult')
+            }
+        };
+
+        // Обработчики для интерактивных элементов
+        Object.values(interactiveElements).forEach(item => {
+            if (item.element && item.result) {
+                item.element.addEventListener('click', function() {
+                    // Скрываем все результаты
+                    Object.values(interactiveElements).forEach(i => {
+                        if (i.result) i.result.classList.remove('show');
+                    });
+                    
+                    // Показываем результат текущего элемента
+                    item.result.classList.toggle('show');
+                    
+                    // Анимация нажатия
+                    this.style.transform = 'scale(0.98)';
+                    setTimeout(() => {
+                        this.style.transform = '';
+                    }, 200);
+                });
+            }
+        });
+
+        // Плавная прокрутка к следующей секции при клике на некоторые элементы
+        document.querySelectorAll('.interactive-element').forEach(el => {
+            el.addEventListener('click', function() {
+                // Автопрокрутка вниз после показа результата
+                setTimeout(() => {
+                    const result = this.querySelector('.interactive-result');
+                    if (result && result.classList.contains('show')) {
+                        const nextSection = this.closest('.tunnel-section').nextElementSibling;
+                        if (nextSection) {
+                            nextSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                    }
+                }, 800);
+            });
+        });
+
+        // Анимация для кнопки выхода
+        const exitButton = document.querySelector('.exit-button');
+        if (exitButton) {
+            exitButton.addEventListener('mouseenter', function() {
+                this.classList.add('pulse');
+            });
+            
+            exitButton.addEventListener('mouseleave', function() {
+                this.classList.remove('pulse');
+            });
+        }
+
+        // Добавляем звуковые эффекты при взаимодействии
+        document.querySelectorAll('.interactive-element').forEach(el => {
+            el.addEventListener('click', function() {
+                // Создаем звуковой контекст (браузеры требуют взаимодействия пользователя)
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                // Разные звуки для разных элементов
+                if (this.id === 'torchInteractive') {
+                    oscillator.frequency.setValueAtTime(300, audioContext.currentTime);
+                } else if (this.id === 'waterInteractive') {
+                    oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+                } else if (this.id === 'crystalInteractive') {
+                    oscillator.frequency.setValueAtTime(500, audioContext.currentTime);
+                } else {
+                    oscillator.frequency.setValueAtTime(400, audioContext.currentTime);
+                }
+                
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.5);
+            });
+        });
+
+        // Загрузка скриншотов (заглушки, которые можно заменить)
+        window.addEventListener('load', function() {
+            console.log('Лендинг "Пещера Тайн" загружен!');
+            console.log('Для добавления своих скриншотов замените src у изображений с GAME_SCREENSHOT_X.jpg');
+        });
+    </script>
+</body>
+</html>
